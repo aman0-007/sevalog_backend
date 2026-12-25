@@ -1,0 +1,11 @@
+.git
+.github
+node_modules
+.env
+.env.*
+tests
+*.md
+*.dump
+Dockerfile
+docker-compose.yml
+Makefile

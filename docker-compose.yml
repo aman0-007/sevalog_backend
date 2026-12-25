@@ -1,0 +1,68 @@
+# Local environment: database -> migrations -> API, plus a mailbox for test emails.
+#   docker compose up --build              API on http://localhost:5000
+#   docker compose --profile web up        also the website on http://localhost:3000
+#                                          (expects the sevalog repository next to this one)
+name: sevalog
+
+x-api: &api
+  build: .
+  image: sevalog-api
+  environment: &api-environment
+    NODE_ENV: development
+    PORT: 5000
+    DATABASE_URL: postgres://sevalog:${POSTGRES_PASSWORD:-sevalog}@db:5432/sevalog
+    JWT_SECRET: ${JWT_SECRET:?Run "make setup" first, it creates .env with a JWT_SECRET}
+    FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+    CORS_ORIGINS: ${CORS_ORIGINS:-}
+    EMAIL_HOST: mail
+    EMAIL_PORT: 1025
+    EMAIL_USER: local@example.org
+    EMAIL_PASSWORD: local
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sevalog
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sevalog}
+      POSTGRES_DB: sevalog
+    ports: ["127.0.0.1:${DB_HOST_PORT:-5432}:5432"]
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sevalog -d sevalog"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *api
+    command: ["node", "scripts/migrate.js", "up"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *api
+    ports: ["127.0.0.1:${API_HOST_PORT:-5000}:5000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  # Catches every outgoing email. Read them on http://localhost:8025
+  mail:
+    image: axllent/mailpit:v1.21
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports: ["127.0.0.1:${MAIL_HOST_PORT:-8025}:8025"]
+
+  web:
+    profiles: [web]
+    build: ${FRONTEND_PATH:-../sevalog}
+    image: sevalog-web
+    environment:
+      API_BASE_URL: ${API_BASE_URL:-http://localhost:5000/api}
+    ports: ["127.0.0.1:${WEB_HOST_PORT:-3000}:3000"]
+    depends_on: [api]
+
+volumes:
+  db-data:

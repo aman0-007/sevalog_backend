@@ -1,6 +1,6 @@
 # Chembur Samithi Seva – Complete Backend API Reference
 
-> A comprehensive, production-grade reference manual covering all **50 backend API endpoints** grouped by user role (**Public**, **Auth**, **Volunteer**, and **Admin**).
+> A comprehensive, production-grade reference manual covering all **57 backend API endpoints** grouped by user role (**Public**, **Auth**, **Volunteer**, and **Admin**).
 > 
 > Designed to provide full architectural and schema parity for frontend developers and AI coding agents building web/mobile interfaces.
 
@@ -8,10 +8,10 @@
 
 ## Table of Contents
 1. [Global Architectural Conventions](#1-global-architectural-conventions)
-2. [Public Endpoints (Guest / Unauthenticated)](#2-public-endpoints-guest--unauthenticated) (6 endpoints)
+2. [Public Endpoints (Guest / Unauthenticated)](#2-public-endpoints-guest--unauthenticated) (8 endpoints)
 3. [Authentication & Session Endpoints](#3-authentication--session-endpoints) (6 endpoints)
 4. [Volunteer Portal Endpoints (Role: volunteer)](#4-volunteer-portal-endpoints-role-volunteer) (15 endpoints)
-5. [Admin Management Endpoints (Role: admin)](#5-admin-management-endpoints-role-admin) (23 endpoints)
+5. [Admin Management Endpoints (Role: admin)](#5-admin-management-endpoints-role-admin) (28 endpoints)
 6. [Response Codes & Standard Error Matrix](#6-response-codes--standard-error-matrix)
 
 ---
@@ -21,7 +21,7 @@
 ### 1.1 Base URLs & Access Points
 - **API Base Path**: `/api`
 - **Interactive Swagger UI**: `/api-docs`
-- **OpenAPI 3.0.0 JSON Specification**: `/api-docs/swagger.json`
+- **OpenAPI 3.0.0 JSON Specification**: `/api/openapi.json`
 - **Default Content-Type**: `application/json`
 
 ### 1.2 Authentication Header (Bearer Token)
@@ -47,6 +47,7 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 ```json
 {
   "success": false,
+  "code": "MACHINE_READABLE_CODE",
   "message": "Specific error explanation."
 }
 ```
@@ -84,8 +85,9 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `Authorization`: None (Public)
   - `Content-Type`: `application/json`
 - **URL / Query Parameters**:
-  - `limit` (In: `query`, Type: `integer` *(Optional)*) — Number of events to return per page
-  - `offset` (In: `query`, Type: `integer` *(Optional)*) — Number of events to skip
+  - `period` (In: `query`, Type: `string` *(Optional)*) — No description
+  - `limit` (In: `query`, Type: `integer` *(Optional)*) — No description
+  - `offset` (In: `query`, Type: `integer` *(Optional)*) — No description
 - **Request Body**: None
 - **Expected HTTP Status Codes**:
   - **`200`**: A paginated list of upcoming events
@@ -126,10 +128,10 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `id` (In: `path`, Type: `string` *(Required)*) — The unique certificate UUID
 - **Request Body**: None
 - **Expected HTTP Status Codes**:
-  - **`200`**: Certificate is authentic and valid
-  - **`400`**: Invalid certificate UUID format
-  - **`404`**: Certificate is invalid or not found in the system
-  - **`500`**: Server error during verification
+  - **`200`**: Certificate details
+  - **`400`**: Validation error
+  - **`404`**: Not found
+  - **`410`**: Certificate has been revoked
 
 ---
 
@@ -146,10 +148,10 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `id` (In: `path`, Type: `string` *(Required)*) — The unique certificate UUID
 - **Request Body**: None
 - **Expected HTTP Status Codes**:
-  - **`200`**: Certificate download data retrieved successfully
-  - **`400`**: Invalid certificate UUID format
-  - **`404`**: Certificate not found or does not exist
-  - **`500`**: Server error during certificate retrieval
+  - **`200`**: Certificate details
+  - **`400`**: Validation error
+  - **`404`**: Not found
+  - **`410`**: Certificate has been revoked
 
 ---
 
@@ -173,6 +175,38 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 
 ---
 
+### `GET /api/public/gallery`
+
+**Summary**: List community gallery posts
+
+- **Required Headers**:
+  - `Authorization`: None (Public)
+  - `Content-Type`: `application/json`
+- **URL / Query Parameters**:
+  - `limit` (In: `query`, Type: `integer` *(Optional)*) — No description
+  - `offset` (In: `query`, Type: `integer` *(Optional)*) — No description
+- **Request Body**: None
+- **Expected HTTP Status Codes**:
+  - **`200`**: Posts, newest first. image_path is relative to the API base URL.
+
+---
+
+### `GET /api/public/gallery/{id}/image`
+
+**Summary**: Get the image of a gallery post
+
+- **Required Headers**:
+  - `Authorization`: None (Public)
+  - `Content-Type`: `application/json`
+- **URL / Query Parameters**:
+  - `id` (In: `path`, Type: `string` *(Required)*) — No description
+- **Request Body**: None
+- **Expected HTTP Status Codes**:
+  - **`200`**: The image
+  - **`404`**: Not found
+
+---
+
 ## 3. Authentication & Session Endpoints
 
 *Access Requirement: Entry points for onboarding, session creation, password resets, and session recovery.*
@@ -181,7 +215,7 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 
 **Summary**: Register a new volunteer
 
-**Description**: Creates a new volunteer account in the system.
+**Description**: Creates a volunteer. Either collegeName or profession is required; all other profile fields are optional.
 
 - **Required Headers**:
   - `Authorization`: None (Public)
@@ -190,16 +224,31 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 - **JSON Request Body Parameters**:
   - `firstName` (`string` *(Required)*)
   - `lastName` (`string` *(Required)*)
+  - `dateOfBirth` (`string` *(Optional)*)
+  - `gender` (`string` *(Optional)*)
+  - `bloodGroup` (`string` *(Optional)* [Allowed values: `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-`])
+  - `residentialAddress` (`string` *(Optional)*)
+  - `city` (`string` *(Optional)*)
+  - `state` (`string` *(Optional)*)
+  - `pincode` (`string` *(Optional)*)
+  - `emergencyContactName` (`string` *(Optional)*)
+  - `emergencyContactRelation` (`string` *(Optional)*)
+  - `emergencyContactNumber` (`string` *(Optional)*)
+  - `medicalConditions` (`string` *(Optional)*)
+  - `educationLevel` (`string` *(Optional)*)
+  - `collegeName` (`string` *(Optional)*)
+  - `profession` (`string` *(Optional)*)
+  - `skills` (`array` *(Optional)*)
+  - `languagesSpoken` (`array` *(Optional)*)
+  - `interestedActivities` (`array` *(Optional)*)
   - `email` (`string` *(Required)*)
   - `password` (`string` *(Required)*)
   - `phoneNumber` (`string` *(Optional)*)
-  - `collegeName` (`string` *(Optional)*) — Either collegeName or profession must be provided
-  - `profession` (`string` *(Optional)*) — Either collegeName or profession must be provided
 - **Expected HTTP Status Codes**:
-  - **`201`**: Volunteer registered successfully
-  - **`400`**: Missing required fields or validation failure
-  - **`409`**: Account with this email or phone number already exists
-  - **`500`**: Server error
+  - **`201`**: Account created, returns token and user
+  - **`400`**: Validation error
+  - **`409`**: Conflict with an existing record
+  - **`429`**: Too many attempts
 
 ---
 
@@ -217,9 +266,10 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `email` (`string` *(Required)*)
   - `password` (`string` *(Required)*)
 - **Expected HTTP Status Codes**:
-  - **`200`**: Successfully logged in, returns JWT token
-  - **`401`**: Invalid credentials
-  - **`500`**: Server error
+  - **`200`**: Returns token and user
+  - **`400`**: Validation error
+  - **`401`**: Not logged in, or session expired
+  - **`429`**: Too many attempts
 
 ---
 
@@ -227,7 +277,7 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 
 **Summary**: Change user password
 
-**Description**: Allows an authenticated user to update their password. Requires a valid JWT token.
+**Description**: Signs out all other sessions and returns a new token.
 
 - **Required Headers**:
   - `Authorization`: `Authorization: Bearer <token>` (Authenticated User)
@@ -237,10 +287,9 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `currentPassword` (`string` *(Required)*)
   - `newPassword` (`string` *(Required)*)
 - **Expected HTTP Status Codes**:
-  - **`200`**: Password updated successfully
-  - **`400`**: Incorrect current password
-  - **`401`**: Unauthorized (Token missing or invalid)
-  - **`500`**: Server error
+  - **`200`**: Password changed, returns a new token
+  - **`400`**: Validation error
+  - **`401`**: Not logged in, or session expired
 
 ---
 
@@ -248,7 +297,7 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 
 **Summary**: Request a password reset link
 
-**Description**: Generates a password reset token and sends an email to the user.
+**Description**: Always gives the same answer, whether or not the account exists.
 
 - **Required Headers**:
   - `Authorization`: None (Public)
@@ -257,8 +306,9 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 - **JSON Request Body Parameters**:
   - `email` (`string` *(Required)*)
 - **Expected HTTP Status Codes**:
-  - **`200`**: Reset link sent to email (if email exists)
-  - **`500`**: Server error
+  - **`200`**: Reset link sent if the account exists
+  - **`400`**: Validation error
+  - **`429`**: Too many attempts
 
 ---
 
@@ -277,9 +327,9 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 - **JSON Request Body Parameters**:
   - `newPassword` (`string` *(Required)*)
 - **Expected HTTP Status Codes**:
-  - **`200`**: Password reset successfully
-  - **`400`**: Invalid or expired token
-  - **`500`**: Server error
+  - **`200`**: Password reset
+  - **`400`**: Validation error
+  - **`429`**: Too many attempts
 
 ---
 
@@ -329,7 +379,7 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 
 **Summary**: Update volunteer profile
 
-**Description**: Updates biographical fields, skills, contact data, or profession/college for the logged-in volunteer.
+**Description**: Fields that are left out are not changed. Empty fields are cleared.
 
 - **Required Headers**:
   - `Authorization`: `Authorization: Bearer <token>` (Volunteer)
@@ -338,9 +388,8 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 - **JSON Request Body Parameters**:
   - `firstName` (`string` *(Optional)*)
   - `lastName` (`string` *(Optional)*)
-  - `phoneNumber` (`string` *(Optional)*)
   - `dateOfBirth` (`string` *(Optional)*)
-  - `gender` (`string` *(Optional)* [Allowed values: `Male`, `Female`, `Other`])
+  - `gender` (`string` *(Optional)*)
   - `bloodGroup` (`string` *(Optional)* [Allowed values: `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, `O-`])
   - `residentialAddress` (`string` *(Optional)*)
   - `city` (`string` *(Optional)*)
@@ -351,16 +400,15 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `emergencyContactNumber` (`string` *(Optional)*)
   - `medicalConditions` (`string` *(Optional)*)
   - `educationLevel` (`string` *(Optional)*)
-  - `collegeName` (`string` *(Optional)*) — Either collegeName or profession must be provided
-  - `profession` (`string` *(Optional)*) — Either collegeName or profession must be provided
+  - `collegeName` (`string` *(Optional)*)
+  - `profession` (`string` *(Optional)*)
   - `skills` (`array` *(Optional)*)
   - `languagesSpoken` (`array` *(Optional)*)
   - `interestedActivities` (`array` *(Optional)*)
 - **Expected HTTP Status Codes**:
-  - **`200`**: Profile updated successfully
-  - **`400`**: Validation error (e.g., missing college/profession)
-  - **`401`**: Unauthorized
-  - **`500`**: Server error
+  - **`200`**: Profile updated
+  - **`400`**: Validation error
+  - **`401`**: Not logged in, or session expired
 
 ---
 
@@ -391,7 +439,8 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 - **Required Headers**:
   - `Authorization`: `Authorization: Bearer <token>` (Volunteer)
   - `Content-Type`: `application/json`
-- **URL / Query Parameters**: None
+- **URL / Query Parameters**:
+  - `limit` (In: `query`, Type: `integer` *(Optional)*) — No description
 - **Request Body**: None
 - **Expected HTTP Status Codes**:
   - **`200`**: Feed retrieved successfully
@@ -490,12 +539,11 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `Content-Type`: `application/json`
 - **URL / Query Parameters**: None
 - **JSON Request Body Parameters**:
-  - `token` (`string` *(Required)*) — The JWT payload scanned from the admin's screen
+  - `token` (`string` *(Required)*) — Content of the scanned QR code
 - **Expected HTTP Status Codes**:
-  - **`200`**: Check-in successful
-  - **`400`**: Expired token or invalid QR payload
-  - **`401`**: Unauthorized
-  - **`500`**: Server error
+  - **`200`**: Success
+  - **`400`**: Validation error
+  - **`401`**: Not logged in, or session expired
 
 ---
 
@@ -510,12 +558,11 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `Content-Type`: `application/json`
 - **URL / Query Parameters**: None
 - **JSON Request Body Parameters**:
-  - `token` (`string` *(Required)*) — The checkout JWT token
+  - `token` (`string` *(Required)*) — Content of the scanned QR code
 - **Expected HTTP Status Codes**:
-  - **`200`**: Checkout completed successfully
-  - **`400`**: Invalid state or expired token
-  - **`401`**: Unauthorized
-  - **`500`**: Server error
+  - **`200`**: Success
+  - **`400`**: Validation error
+  - **`401`**: Not logged in, or session expired
 
 ---
 
@@ -665,20 +712,13 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `end_time` (`string` *(Required)*)
   - `location_name` (`string` *(Required)*)
   - `location_address` (`string` *(Required)*)
-  - `volunteers_needed` (`integer` *(Required)*)
-  - `registration_deadline` (`string` *(Optional)*)
-  - `meeting_point` (`string` *(Optional)*)
+  - `google_maps_link` (`string` *(Optional)*)
   - `contact_person_name` (`string` *(Optional)*)
   - `contact_person_phone` (`string` *(Optional)*)
-  - `contact_person_email` (`string` *(Optional)*)
-  - `perks` (`array` *(Optional)*)
-  - `instructions` (`array` *(Optional)*)
-  - `required_skills` (`array` *(Optional)*)
-  - `latitude` (`number` *(Optional)*)
-  - `longitude` (`number` *(Optional)*)
-  - `is_recurring` (`boolean` *(Optional)*)
-  - `is_certificate_eligible` (`boolean` *(Optional)*)
-  - `min_hours_for_certificate` (`number` *(Optional)*)
+  - `volunteers_needed` (`integer` *(Required)*)
+  - `min_volunteers` (`integer` *(Optional)*)
+  - `max_volunteers` (`integer` *(Optional)*) — Empty means no limit. Extra volunteers go to the waitlist.
+  - `registration_deadline` (`string` *(Optional)*)
 - **Expected HTTP Status Codes**:
   - **`201`**: Event created successfully
   - **`400`**: Validation error or missing fields
@@ -698,14 +738,14 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `Authorization`: `Authorization: Bearer <token>` (Admin)
   - `Content-Type`: `application/json`
 - **URL / Query Parameters**:
-  - `search` (In: `query`, Type: `string` *(Optional)*) — Search keyword across title, description, or location
-  - `location` (In: `query`, Type: `string` *(Optional)*) — Filter events by location name or address
-  - `category` (In: `query`, Type: `string` *(Optional)*) — Filter events by category
-  - `status` (In: `query`, Type: `string` *(Optional)*) — Filter events by lifecycle status
-  - `sortBy` (In: `query`, Type: `string` *(Optional)*) — Sort field (e.g. 'created', 'date', 'title')
-  - `sortOrder` (In: `query`, Type: `string` *(Optional)*) — Sort ordering direction
-  - `limit` (In: `query`, Type: `integer` *(Optional)*) — Number of events to return
-  - `offset` (In: `query`, Type: `integer` *(Optional)*) — Number of events to skip
+  - `search` (In: `query`, Type: `string` *(Optional)*) — No description
+  - `location` (In: `query`, Type: `string` *(Optional)*) — No description
+  - `category` (In: `query`, Type: `string` *(Optional)*) — No description
+  - `status` (In: `query`, Type: `string` *(Optional)*) — No description
+  - `sortBy` (In: `query`, Type: `string` *(Optional)*) — No description
+  - `sortOrder` (In: `query`, Type: `string` *(Optional)*) — No description
+  - `limit` (In: `query`, Type: `integer` *(Optional)*) — No description
+  - `offset` (In: `query`, Type: `integer` *(Optional)*) — No description
 - **Request Body**: None
 - **Expected HTTP Status Codes**:
   - **`200`**: Events retrieved successfully
@@ -741,7 +781,7 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 
 **Summary**: Update event details
 
-**Description**: Modifies attributes of an existing draft or published event.
+**Description**: Only the fields that are sent are changed.
 
 - **Required Headers**:
   - `Authorization`: `Authorization: Bearer <token>` (Admin)
@@ -757,20 +797,13 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `end_time` (`string` *(Optional)*)
   - `location_name` (`string` *(Optional)*)
   - `location_address` (`string` *(Optional)*)
-  - `volunteers_needed` (`integer` *(Optional)*)
-  - `registration_deadline` (`string` *(Optional)*)
-  - `meeting_point` (`string` *(Optional)*)
+  - `google_maps_link` (`string` *(Optional)*)
   - `contact_person_name` (`string` *(Optional)*)
   - `contact_person_phone` (`string` *(Optional)*)
-  - `contact_person_email` (`string` *(Optional)*)
-  - `perks` (`array` *(Optional)*)
-  - `instructions` (`array` *(Optional)*)
-  - `required_skills` (`array` *(Optional)*)
-  - `latitude` (`number` *(Optional)*)
-  - `longitude` (`number` *(Optional)*)
-  - `is_recurring` (`boolean` *(Optional)*)
-  - `is_certificate_eligible` (`boolean` *(Optional)*)
-  - `min_hours_for_certificate` (`number` *(Optional)*)
+  - `volunteers_needed` (`integer` *(Optional)*)
+  - `min_volunteers` (`integer` *(Optional)*)
+  - `max_volunteers` (`integer` *(Optional)*) — Empty means no limit. Extra volunteers go to the waitlist.
+  - `registration_deadline` (`string` *(Optional)*)
 - **Expected HTTP Status Codes**:
   - **`200`**: Event updated successfully
   - **`400`**: Invalid status, past deadline, or invalid fields
@@ -889,45 +922,23 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 
 ---
 
-### `GET /api/admin/events/{eventId}/qr-token`
-
-**Summary**: Generate dynamic QR token
-
-**Description**: Generates a short-lived JWT for check-in or check-out scanning.
-
-- **Required Headers**:
-  - `Authorization`: `Authorization: Bearer <token>` (Admin)
-  - `Content-Type`: `application/json`
-- **URL / Query Parameters**:
-  - `eventId` (In: `path`, Type: `string` *(Required)*) — No description
-  - `type` (In: `query`, Type: `string` *(Optional)*) — No description
-- **Request Body**: None
-- **Expected HTTP Status Codes**:
-  - **`200`**: QR token generated successfully
-  - **`400`**: Invalid time window or status
-  - **`401`**: Unauthorized
-  - **`403`**: Forbidden (Admin role required)
-  - **`500`**: Server error
-
----
-
 ### `PATCH /api/admin/events/{id}/attendance/{registrationId}`
 
 **Summary**: Update attendance by event ID and registration ID
 
-**Description**: Allows admins to adjust attendance check-in/check-out timestamps, logged hours, remarks, or status for a volunteer who registered for the event. Updating check_in_time and check_out_time triggers automated calculation and badge/master-certificate updates in other tables.
+**Description**: Only the fields that are sent are changed; a null time is cleared.
 
 - **Required Headers**:
   - `Authorization`: `Authorization: Bearer <token>` (Admin)
   - `Content-Type`: `application/json`
 - **URL / Query Parameters**:
-  - `id` (In: `path`, Type: `string` *(Required)*) — The Event UUID
-  - `registrationId` (In: `path`, Type: `string` *(Required)*) — The Attendance/Registration UUID (attendance_id)
+  - `id` (In: `path`, Type: `string` *(Required)*) — No description
+  - `registrationId` (In: `path`, Type: `string` *(Required)*) — No description
 - **JSON Request Body Parameters**:
-  - `status` (`string` *(Optional)* [Allowed values: `registered`, `present`, `absent`, `withdrawn`, `waitlisted`])
+  - `status` (`string` *(Optional)* [Allowed values: `registered`, `withdrawn`, `present`, `absent`, `waitlisted`])
   - `check_in_time` (`string` *(Optional)*)
   - `check_out_time` (`string` *(Optional)*)
-  - `hours_logged` (`number` *(Optional)*) — Optional manual override. If check_in_time and check_out_time are provided, the DB trigger trigger_calculate_hours will compute hours automatically.
+  - `hours_logged` (`number` *(Optional)*) — Overrides the hours calculated from the times.
   - `admin_remarks` (`string` *(Optional)*)
 - **Expected HTTP Status Codes**:
   - **`200`**: Attendance record updated successfully
@@ -952,8 +963,10 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `id` (In: `path`, Type: `string` *(Required)*) — Event UUID
 - **JSON Request Body Parameters**:
   - `volunteer_id` (`string` *(Required)*)
-  - `status` (`string` *(Optional)* [Allowed values: `registered`, `present`, `absent`, `withdrawn`])
-  - `hours_logged` (`number` *(Optional)*)
+  - `status` (`string` *(Optional)* [Allowed values: `registered`, `withdrawn`, `present`, `absent`, `waitlisted`])
+  - `check_in_time` (`string` *(Optional)*)
+  - `check_out_time` (`string` *(Optional)*)
+  - `hours_logged` (`number` *(Optional)*) — Overrides the hours calculated from the times.
   - `admin_remarks` (`string` *(Optional)*)
 - **Expected HTTP Status Codes**:
   - **`200`**: Attendance updated successfully
@@ -975,12 +988,12 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `Authorization`: `Authorization: Bearer <token>` (Admin)
   - `Content-Type`: `application/json`
 - **URL / Query Parameters**:
-  - `search` (In: `query`, Type: `string` *(Optional)*) — Search by volunteer name, email, or phone number
-  - `status` (In: `query`, Type: `string` *(Optional)*) — Filter by account status
-  - `sortBy` (In: `query`, Type: `string` *(Optional)*) — Sort field (e.g. 'created', 'name', 'hours', 'activities')
-  - `sortOrder` (In: `query`, Type: `string` *(Optional)*) — Sort ordering direction
-  - `limit` (In: `query`, Type: `integer` *(Optional)*) — Number of volunteers per page
-  - `offset` (In: `query`, Type: `integer` *(Optional)*) — Number of volunteers to skip
+  - `search` (In: `query`, Type: `string` *(Optional)*) — No description
+  - `status` (In: `query`, Type: `string` *(Optional)*) — No description
+  - `sortBy` (In: `query`, Type: `string` *(Optional)*) — No description
+  - `sortOrder` (In: `query`, Type: `string` *(Optional)*) — No description
+  - `limit` (In: `query`, Type: `integer` *(Optional)*) — No description
+  - `offset` (In: `query`, Type: `integer` *(Optional)*) — No description
 - **Request Body**: None
 - **Expected HTTP Status Codes**:
   - **`200`**: Volunteers retrieved successfully
@@ -990,7 +1003,7 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 
 ---
 
-### `GET /api/admin/volunteers/{userId}`
+### `GET /api/admin/volunteers/{id}`
 
 **Summary**: Get single volunteer profile & history
 
@@ -1000,7 +1013,7 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `Authorization`: `Authorization: Bearer <token>` (Admin)
   - `Content-Type`: `application/json`
 - **URL / Query Parameters**:
-  - `userId` (In: `path`, Type: `string` *(Required)*) — No description
+  - `id` (In: `path`, Type: `string` *(Required)*) — No description
 - **Request Body**: None
 - **Expected HTTP Status Codes**:
   - **`200`**: Volunteer profile retrieved successfully
@@ -1033,6 +1046,30 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 
 ---
 
+### `PATCH /api/admin/volunteers/{id}`
+
+**Summary**: Correct name and contact details of a volunteer
+
+- **Required Headers**:
+  - `Authorization`: `Authorization: Bearer <token>` (Admin)
+  - `Content-Type`: `application/json`
+- **URL / Query Parameters**:
+  - `id` (In: `path`, Type: `string` *(Required)*) — No description
+- **JSON Request Body Parameters**:
+  - `firstName` (`string` *(Optional)*)
+  - `lastName` (`string` *(Optional)*)
+  - `email` (`string` *(Optional)*)
+  - `phoneNumber` (`string` *(Optional)*)
+- **Expected HTTP Status Codes**:
+  - **`200`**: Volunteer updated
+  - **`400`**: Validation error
+  - **`401`**: Not logged in, or session expired
+  - **`403`**: Not allowed for this role
+  - **`404`**: Not found
+  - **`409`**: Conflict with an existing record
+
+---
+
 ### `POST /api/admin/tasks`
 
 **Summary**: Create a new task
@@ -1044,13 +1081,13 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - `Content-Type`: `application/json`
 - **URL / Query Parameters**: None
 - **JSON Request Body Parameters**:
-  - `title` (`string` *(Required)*) — Task title
-  - `assigned_to` (`string` *(Required)*) — Volunteer user UUID
-  - `event_id` (`string` *(Optional)*) — Optional associated event UUID
-  - `description` (`string` *(Optional)*) — Detailed task instructions
-  - `deadline` (`string` *(Optional)*) — Task deadline (must be in future)
-  - `hours_awarded` (`number` *(Optional)*) — Seva hours granted upon task completion
-  - `is_public` (`boolean` *(Optional)*) — Whether other volunteers can view this task
+  - `title` (`string` *(Required)*)
+  - `description` (`string` *(Optional)*)
+  - `assigned_to` (`string` *(Required)*)
+  - `event_id` (`string` *(Optional)*)
+  - `deadline` (`string` *(Optional)*)
+  - `is_public` (`boolean` *(Optional)*)
+  - `hours_awarded` (`number` *(Optional)*)
 - **Expected HTTP Status Codes**:
   - **`201`**: Task created successfully
   - **`400`**: Missing title/assignee, invalid deadline, or negative hours
@@ -1119,9 +1156,11 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 - **JSON Request Body Parameters**:
   - `title` (`string` *(Optional)*)
   - `description` (`string` *(Optional)*)
-  - `deadline` (`string` *(Optional)*)
   - `assigned_to` (`string` *(Optional)*)
+  - `event_id` (`string` *(Optional)*)
+  - `deadline` (`string` *(Optional)*)
   - `is_public` (`boolean` *(Optional)*)
+  - `hours_awarded` (`number` *(Optional)*)
 - **Expected HTTP Status Codes**:
   - **`200`**: Task updated successfully
   - **`400`**: Invalid status or reassignment not allowed
@@ -1167,7 +1206,7 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 - **JSON Request Body Parameters**:
   - `status` (`string` *(Required)* [Allowed values: `assigned`, `in_progress`, `pending_verification`, `completed`, `cancelled`])
   - `admin_remarks` (`string` *(Optional)*)
-  - `hours_awarded` (`number` *(Optional)*) — Required if status is completed
+  - `hours_awarded` (`number` *(Optional)*) — Only used when completing. Defaults to the hours set on the task.
 - **Expected HTTP Status Codes**:
   - **`200`**: Task status updated successfully
   - **`400`**: Invalid status or invalid hours
@@ -1199,6 +1238,102 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - **`403`**: Forbidden / Unauthorized (only assigned user can update progress)
   - **`404`**: Task not found
   - **`500`**: Server error
+
+---
+
+### `GET /api/admin/events/{id}/qr-token`
+
+**Summary**: Generate dynamic QR token
+
+**Description**: Generates a short-lived JWT for check-in or check-out scanning.
+
+- **Required Headers**:
+  - `Authorization`: `Authorization: Bearer <token>` (Admin)
+  - `Content-Type`: `application/json`
+- **URL / Query Parameters**:
+  - `id` (In: `path`, Type: `string` *(Required)*) — No description
+  - `type` (In: `query`, Type: `string` *(Optional)*) — No description
+- **Request Body**: None
+- **Expected HTTP Status Codes**:
+  - **`200`**: QR token generated successfully
+  - **`400`**: Invalid time window or status
+  - **`401`**: Unauthorized
+  - **`403`**: Forbidden (Admin role required)
+  - **`500`**: Server error
+
+---
+
+### `POST /api/admin/volunteers/{id}/reactivate`
+
+**Summary**: Restore a deactivated volunteer account
+
+- **Required Headers**:
+  - `Authorization`: `Authorization: Bearer <token>` (Admin)
+  - `Content-Type`: `application/json`
+- **URL / Query Parameters**:
+  - `id` (In: `path`, Type: `string` *(Required)*) — No description
+- **Request Body**: None
+- **Expected HTTP Status Codes**:
+  - **`200`**: Account restored
+  - **`401`**: Not logged in, or session expired
+  - **`403`**: Not allowed for this role
+  - **`404`**: Not found
+
+---
+
+### `GET /api/admin/admins`
+
+**Summary**: List active admins a task can be assigned to
+
+- **Required Headers**:
+  - `Authorization`: `Authorization: Bearer <token>` (Admin)
+  - `Content-Type`: `application/json`
+- **URL / Query Parameters**: None
+- **Request Body**: None
+- **Expected HTTP Status Codes**:
+  - **`200`**: Admins
+  - **`401`**: Not logged in, or session expired
+  - **`403`**: Not allowed for this role
+
+---
+
+### `POST /api/admin/gallery`
+
+**Summary**: Publish a gallery post
+
+- **Required Headers**:
+  - `Authorization`: `Authorization: Bearer <token>` (Admin)
+  - `Content-Type`: `application/json`
+- **URL / Query Parameters**: None
+- **JSON Request Body Parameters**:
+  - `title` (`string` *(Required)*)
+  - `category` (`string` *(Required)*)
+  - `description` (`string` *(Optional)*)
+  - `people_reached` (`integer` *(Optional)*)
+  - `image` (`string` *(Required)*) — Data URL of a JPEG, PNG or WebP image up to 2 MB
+- **Expected HTTP Status Codes**:
+  - **`201`**: Published
+  - **`400`**: Validation error
+  - **`401`**: Not logged in, or session expired
+  - **`403`**: Not allowed for this role
+
+---
+
+### `DELETE /api/admin/gallery/{id}`
+
+**Summary**: Delete a gallery post
+
+- **Required Headers**:
+  - `Authorization`: `Authorization: Bearer <token>` (Admin)
+  - `Content-Type`: `application/json`
+- **URL / Query Parameters**:
+  - `id` (In: `path`, Type: `string` *(Required)*) — No description
+- **Request Body**: None
+- **Expected HTTP Status Codes**:
+  - **`200`**: Deleted
+  - **`401`**: Not logged in, or session expired
+  - **`403`**: Not allowed for this role
+  - **`404`**: Not found
 
 ---
 

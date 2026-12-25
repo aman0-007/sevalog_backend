@@ -1,0 +1,19 @@
+openapi: 3.0.0
+info:
+  title: Chembur Samithi Seva API
+  version: 2.0.0
+  description: >-
+    API of the Volunteer Management System. Every answer has the form
+    { success, message?, data?, pagination? }; errors have { success: false, code, message, errors? }.
+    Dates and times without an offset are India time.
+servers:
+  - url: /
+    description: This server
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []

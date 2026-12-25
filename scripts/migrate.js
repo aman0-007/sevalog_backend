@@ -1,77 +1,75 @@
-// migrate.js
+#!/usr/bin/env node
+/** Command line for database migrations. Run without arguments for help. */
 const fs = require('fs');
 const path = require('path');
-const util = require('util');
-const exec = util.promisify(require('child_process').exec);
-require('dotenv').config();
+const { MIGRATIONS_DIR, loadMigrations, createMigrator } = require('../src/config/migrations');
 
-const runMigration = async () => {
-    const direction = process.argv[2]; 
+const HELP = `Usage: node scripts/migrate.js <command>
 
-    if (!['up', 'down'].includes(direction)) {
-        console.error('❌ Please specify "up" or "down". Example: node migrate.js up');
-        process.exit(1);
+  up [n]             apply all pending migrations, or only the next n
+  down [n]           revert the last migration, or the last n
+  status             list migrations and whether they are applied
+  baseline <number>  mark migrations up to <number> as applied without running them
+  reset --force      revert everything and apply it again (DELETES ALL DATA)
+  create <name>      create empty up and down files for a new migration`;
+
+function positiveInteger(value, fallback) {
+    if (value === undefined) return fallback;
+    if (!/^[1-9]\d*$/.test(value)) throw new Error(`Expected a positive number, got "${value}".`);
+    return Number(value);
+}
+
+function createFiles(name) {
+    const slug = (name || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    if (!slug) throw new Error('Give the migration a name, for example: create add_event_photos');
+    const next = String((loadMigrations().at(-1)?.version || 0) + 1).padStart(4, '0');
+    for (const direction of ['up', 'down']) {
+        const file = path.join(MIGRATIONS_DIR, `${next}_${slug}.${direction}.sql`);
+        fs.writeFileSync(file, `-- ${direction === 'up' ? 'Describe the change' : 'Undo the change made by the up file'}\n`, { flag: 'wx' });
+        console.log(`created ${path.relative(process.cwd(), file)}`);
     }
+}
 
-    const sqlDir = path.join(__dirname, '../sql');
-
+async function withMigrator(work) {
+    const { Client } = require('pg');
+    const { loadDatabaseConfig } = require('../src/config/databaseConfig');
+    const client = new Client(loadDatabaseConfig());
+    await client.connect();
     try {
-        // 1. Find the correct SQL file
-        const allFiles = fs.readdirSync(sqlDir);
-        const matchingFiles = allFiles
-            .filter(file => file.endsWith(`.${direction}.sql`))
-            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
-
-        if (matchingFiles.length === 0) {
-            console.error(`❌ No .${direction}.sql files found in directory: ${sqlDir}`);
-            process.exit(1);
-        }
-
-        const targetFile = matchingFiles[matchingFiles.length - 1];
-        const filePath = path.join(sqlDir, targetFile);
-
-        console.log(`⏳ Preparing to execute ${targetFile}...`);
-
-        // 2. Setup Database Credentials
-        const dbUser = process.env.DB_USER || 'postgres';
-        const dbHost = process.env.DB_HOST || 'localhost';
-        const dbPort = process.env.DB_PORT || 5432;
-        const dbPass = process.env.DB_PASSWORD || '';
-        
-        // Always connect to the default 'postgres' database initially. 
-        // Your \c commands inside the SQL files will handle switching to your custom DB.
-        const initialDb = 'postgres'; 
-
-        // 3. Build the psql command
-        // -v ON_ERROR_STOP=1 ensures the script stops if a fatal error occurs
-        const command = `psql -U ${dbUser} -h ${dbHost} -p ${dbPort} -d ${initialDb} -v ON_ERROR_STOP=1 -f "${filePath}"`;
-
-        console.log(`🚀 Executing ${direction} migration via native psql...`);
-        
-        // 4. Execute the command
-        // We inject PGPASSWORD into the environment so psql doesn't prompt for it
-        const { stdout, stderr } = await exec(command, {
-            env: { ...process.env, PGPASSWORD: dbPass }
-        });
-
-        // Postgres often outputs non-error notices (like "DROP TABLE") to stderr
-        if (stderr) {
-            console.log(`ℹ️  PostgreSQL Notices:\n${stderr.trim()}`);
-        }
-
-        console.log(`✅ Output:\n${stdout.trim()}`);
-        console.log(`🎉 ${direction.toUpperCase()} migration (${targetFile}) completed successfully.`);
-
-    } catch (error) {
-        console.error(`❌ Migration failed!`);
-        // If psql throws a genuine error, it will be caught here
-        if (error.stderr) {
-            console.error(`Database Error: ${error.stderr.trim()}`);
-        } else {
-            console.error(error.message);
-        }
-        process.exit(1);
+        await work(createMigrator(client));
+    } finally {
+        await client.end();
     }
-};
+}
 
-runMigration();
+async function main([command, argument]) {
+    switch (command) {
+        case 'up':
+            return withMigrator((m) => m.up(positiveInteger(argument, Infinity)));
+        case 'down':
+            return withMigrator((m) => m.down(positiveInteger(argument, 1)));
+        case 'status':
+            return withMigrator(async (m) => {
+                for (const { id, appliedAt } of await m.status()) console.log(`${appliedAt ? 'applied' : 'pending'}  ${id}  ${appliedAt?.toISOString() || ''}`);
+            });
+        case 'baseline':
+            if (!argument) throw new Error('Give the last migration the database already contains, for example: baseline 2');
+            return withMigrator((m) => m.baseline(positiveInteger(argument)));
+        case 'reset':
+            if (argument !== '--force') throw new Error('This deletes all data. Add --force if you are sure.');
+            return withMigrator(async (m) => {
+                await m.down(Infinity);
+                await m.up();
+            });
+        case 'create':
+            return createFiles(argument);
+        default:
+            console.log(HELP);
+            if (command && command !== 'help') process.exitCode = 1;
+    }
+}
+
+main(process.argv.slice(2)).catch((err) => {
+    console.error(`[migrate] ${err.message}`);
+    process.exit(1);
+});

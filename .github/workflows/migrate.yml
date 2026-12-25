@@ -1,0 +1,59 @@
+# Run migrations on a real database by hand: Actions > Database migration > Run workflow.
+#
+# Setup (once): Settings > Environments > create "production" (and "staging" if you have one),
+# then add the secret DATABASE_URL to it. Add yourself as required reviewer to get a confirmation step.
+# The database must be reachable from the internet; otherwise run the commands on the server (see README).
+name: Database migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Database to change
+        type: choice
+        options: [staging, production]
+      command:
+        description: What to do
+        type: choice
+        options: [status, up, down, baseline]
+      argument:
+        description: "up/down: number of migrations. baseline: last migration number the database already has."
+        required: false
+      confirm:
+        description: Type the environment name to allow "down" (it can delete data)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-${{ inputs.environment }}
+
+jobs:
+  migrate:
+    name: ${{ inputs.command }} on ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DB_SSL: ${{ vars.DB_SSL }}
+      # Inputs go through variables, never directly into the script.
+      TARGET: ${{ inputs.environment }}
+      COMMAND: ${{ inputs.command }}
+      ARGUMENT: ${{ inputs.argument }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - name: Check the input
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::The secret DATABASE_URL is missing in the environment $TARGET."; exit 1; }
+          if [ "$COMMAND" = "down" ] && [ "$CONFIRM" != "$TARGET" ]; then
+            echo "::error::Type \"$TARGET\" in the confirm field to run down."; exit 1
+          fi
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=dev
+      - run: node scripts/migrate.js "$COMMAND" ${ARGUMENT:+"$ARGUMENT"}
+      - if: always()
+        run: node scripts/migrate.js status

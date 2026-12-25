@@ -1,0 +1,408 @@
+paths:
+  /api/volunteer/profile:
+    get:
+      summary: Get volunteer profile
+      description: Retrieves the personal and biographical profile data of the
+        currently logged-in volunteer.
+      tags:
+        - Volunteer Profile
+      responses:
+        "200":
+          description: Profile data retrieved successfully
+        "401":
+          description: Unauthorized
+        "404":
+          description: Profile not found
+        "500":
+          description: Server error
+    put:
+      summary: Update volunteer profile
+      description: Fields that are left out are not changed. Empty fields are cleared.
+      tags:
+        - Volunteer Profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+                dateOfBirth:
+                  type: string
+                  format: date
+                  nullable: true
+                gender:
+                  type: string
+                bloodGroup:
+                  type: string
+                  enum:
+                    - A+
+                    - A-
+                    - B+
+                    - B-
+                    - AB+
+                    - AB-
+                    - O+
+                    - O-
+                residentialAddress:
+                  type: string
+                city:
+                  type: string
+                state:
+                  type: string
+                pincode:
+                  type: string
+                emergencyContactName:
+                  type: string
+                emergencyContactRelation:
+                  type: string
+                emergencyContactNumber:
+                  type: string
+                medicalConditions:
+                  type: string
+                educationLevel:
+                  type: string
+                collegeName:
+                  type: string
+                profession:
+                  type: string
+                skills:
+                  type: array
+                  items:
+                    type: string
+                languagesSpoken:
+                  type: array
+                  items:
+                    type: string
+                interestedActivities:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Profile updated
+        "400":
+          description: Validation error
+        "401":
+          description: Not logged in, or session expired
+  /api/volunteer/dashboard:
+    get:
+      summary: Get volunteer dashboard metrics
+      description: Retrieves impact stats, upcoming event commitments, and recent
+        activity history.
+      tags:
+        - Volunteer Dashboard
+      responses:
+        "200":
+          description: Dashboard data retrieved successfully
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+  /api/volunteer/feed:
+    get:
+      summary: Get community feed
+      description: Retrieves the latest activities across the NGO (event completions,
+        badge earnings).
+      tags:
+        - Volunteer Dashboard
+      responses:
+        "200":
+          description: Feed retrieved successfully
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 15
+            maximum: 100
+  /api/volunteer/leaderboard:
+    get:
+      summary: Get community leaderboard
+      description: Retrieves the top volunteers ranked by their total logged hours.
+        Can be filtered globally, by city, or by college.
+      tags:
+        - Volunteer Dashboard
+      parameters:
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum:
+              - global
+              - city
+              - college
+            default: global
+          description: The grouping filter for the leaderboard
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+          description: Maximum number of volunteers to return
+      responses:
+        "200":
+          description: Leaderboard retrieved successfully
+        "400":
+          description: Invalid filter type provided
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+  /api/volunteer/events:
+    get:
+      summary: Browse available events for volunteers
+      description: Fetches published upcoming events along with the volunteer's
+        personal registration status for each.
+      tags:
+        - Volunteer Events
+      responses:
+        "200":
+          description: List of events retrieved successfully
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+  /api/volunteer/events/{id}/register:
+    post:
+      summary: Register for an event
+      description: Enrolls the logged-in volunteer into a specific published event,
+        checking limits and deadlines.
+      tags:
+        - Volunteer Events
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Event UUID
+      responses:
+        "200":
+          description: Successfully registered
+        "400":
+          description: Event full, deadline passed, or already registered
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+  /api/volunteer/events/{id}/withdraw:
+    post:
+      summary: Withdraw registration from an event
+      description: Cancels the volunteer's registration for a specific event.
+      tags:
+        - Volunteer Events
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Event UUID
+      responses:
+        "200":
+          description: Successfully withdrawn
+        "400":
+          description: Not registered or event already passed
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+  /api/volunteer/events/check-in:
+    post:
+      summary: Scan check-in QR code
+      description: Verifies a short-lived dynamic QR token and marks the volunteer as
+        present.
+      tags:
+        - Volunteer Attendance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+              properties:
+                token:
+                  type: string
+                  description: Content of the scanned QR code
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Validation error
+        "401":
+          description: Not logged in, or session expired
+  /api/volunteer/events/check-out:
+    post:
+      summary: Scan checkout QR code
+      description: Verifies a checkout dynamic QR token and records check-out time,
+        triggering automated hour tracking.
+      tags:
+        - Volunteer Attendance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+              properties:
+                token:
+                  type: string
+                  description: Content of the scanned QR code
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Validation error
+        "401":
+          description: Not logged in, or session expired
+  /api/volunteer/certificates:
+    get:
+      summary: List earned certificates
+      description: Retrieves all verifiable certificates automatically generated for
+        this volunteer upon event completion.
+      tags:
+        - Volunteer Certificates
+      responses:
+        "200":
+          description: Certificates retrieved successfully
+        "401":
+          description: Unauthorized
+        "500":
+          description: Server error
+  /api/volunteer/certificates/{id}/download:
+    get:
+      summary: Download certificate data
+      description: Fetches the exact JSON properties (name, event, hours, date) needed
+        to render the certificate on the frontend HTML5 canvas.
+      tags:
+        - Volunteer Certificates
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Certificate UUID
+      responses:
+        "200":
+          description: Certificate data retrieved successfully
+        "401":
+          description: Unauthorized
+        "404":
+          description: Certificate not found or access denied
+        "500":
+          description: Server error
+  /api/volunteer/tasks:
+    get:
+      summary: Get volunteer tasks
+      description: Retrieves a list of tasks assigned directly to this volunteer as
+        well as unassigned public tasks.
+      tags:
+        - Volunteer Tasks
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+          description: Maximum number of tasks to return
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            default: 0
+          description: Number of tasks to skip
+      responses:
+        "200":
+          description: Tasks retrieved successfully
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (Volunteer role required)
+        "500":
+          description: Server error
+  /api/volunteer/tasks/{id}/progress:
+    patch:
+      summary: Update task progress
+      description: Allows the assigned volunteer to update progress (move to
+        in_progress or pending_verification) and provide remarks.
+      tags:
+        - Volunteer Tasks
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Task UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - in_progress
+                    - pending_verification
+                volunteer_remarks:
+                  type: string
+      responses:
+        "200":
+          description: Task updated successfully
+        "400":
+          description: Invalid status or task is already completed/cancelled
+        "401":
+          description: Unauthorized
+        "403":
+          description: Unauthorized (task not assigned to this volunteer)
+        "404":
+          description: Task not found
+        "500":
+          description: Server error
+  /api/volunteer/tasks/{id}:
+    get:
+      summary: Get task details
+      description: Retrieves details and timeline history for a specific task.
+      tags:
+        - Volunteer Tasks
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Task UUID
+      responses:
+        "200":
+          description: Task details retrieved successfully
+        "401":
+          description: Unauthorized
+        "403":
+          description: Access denied (private task assigned to another volunteer)
+        "404":
+          description: Task not found
+        "500":
+          description: Server error

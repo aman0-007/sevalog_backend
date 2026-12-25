@@ -1,26 +1,10 @@
+#!/usr/bin/env node
+/** Writes API_DOCUMENTATION.md from docs/openapi/*.yaml. */
 const fs = require('fs');
 const path = require('path');
-const swaggerJsDoc = require('swagger-jsdoc');
+const { loadOpenApi } = require('../src/config/openapi');
 
-// Dynamically extract swagger specification directly from route definitions
-const swaggerOptions = {
-    swaggerDefinition: {
-        openapi: '3.0.0',
-        info: {
-            title: 'Chembur Samithi Seva API',
-            version: '1.0.0',
-            description: 'API documentation for the Volunteer Management System',
-        },
-    },
-    apis: [
-        path.join(__dirname, '../src/routes/authRoutes.js'),
-        path.join(__dirname, '../src/routes/publicRoutes.js'),
-        path.join(__dirname, '../src/routes/volunteerRoutes.js'),
-        path.join(__dirname, '../src/routes/adminRoutes.js'),
-    ],
-};
-
-const swaggerSpec = swaggerJsDoc(swaggerOptions);
+const swaggerSpec = loadOpenApi();
 const endpoints = [];
 
 for (const [routePath, methods] of Object.entries(swaggerSpec.paths || {})) {
@@ -88,7 +72,7 @@ let md = `# Chembur Samithi Seva – Complete Backend API Reference
 ### 1.1 Base URLs & Access Points
 - **API Base Path**: \`/api\`
 - **Interactive Swagger UI**: \`/api-docs\`
-- **OpenAPI 3.0.0 JSON Specification**: \`/api-docs/swagger.json\`
+- **OpenAPI 3.0.0 JSON Specification**: \`/api/openapi.json\`
 - **Default Content-Type**: \`application/json\`
 
 ### 1.2 Authentication Header (Bearer Token)
@@ -114,6 +98,7 @@ Tokens are obtained via \`POST /api/auth/login\` or \`POST /api/auth/register\`.
 \`\`\`json
 {
   "success": false,
+  "code": "MACHINE_READABLE_CODE",
   "message": "Specific error explanation."
 }
 \`\`\`
