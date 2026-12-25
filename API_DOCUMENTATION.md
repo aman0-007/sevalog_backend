@@ -1,6 +1,6 @@
 # Chembur Samithi Seva – Complete Backend API Reference
 
-> A comprehensive, production-grade reference manual covering all **57 backend API endpoints** grouped by user role (**Public**, **Auth**, **Volunteer**, and **Admin**).
+> A comprehensive, production-grade reference manual covering all **60 backend API endpoints** grouped by user role (**Public**, **Auth**, **Volunteer**, and **Admin**).
 > 
 > Designed to provide full architectural and schema parity for frontend developers and AI coding agents building web/mobile interfaces.
 
@@ -9,7 +9,7 @@
 ## Table of Contents
 1. [Global Architectural Conventions](#1-global-architectural-conventions)
 2. [Public Endpoints (Guest / Unauthenticated)](#2-public-endpoints-guest--unauthenticated) (8 endpoints)
-3. [Authentication & Session Endpoints](#3-authentication--session-endpoints) (6 endpoints)
+3. [Authentication & Session Endpoints](#3-authentication--session-endpoints) (9 endpoints)
 4. [Volunteer Portal Endpoints (Role: volunteer)](#4-volunteer-portal-endpoints-role-volunteer) (15 endpoints)
 5. [Admin Management Endpoints (Role: admin)](#5-admin-management-endpoints-role-admin) (28 endpoints)
 6. [Response Codes & Standard Error Matrix](#6-response-codes--standard-error-matrix)
@@ -270,6 +270,54 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
   - **`400`**: Validation error
   - **`401`**: Not logged in, or session expired
   - **`429`**: Too many attempts
+
+---
+
+### `POST /api/auth/logout`
+
+**Summary**: Clear the session cookie
+
+- **Required Headers**:
+  - `Authorization`: None (Public)
+  - `Content-Type`: `application/json`
+- **URL / Query Parameters**: None
+- **Request Body**: None
+- **Expected HTTP Status Codes**:
+  - **`200`**: Signed out
+
+---
+
+### `POST /api/auth/verify-email`
+
+**Summary**: Confirm an email address
+
+**Description**: Takes the token from the link that is sent after registration (valid for 3 days).
+
+- **Required Headers**:
+  - `Authorization`: None (Public)
+  - `Content-Type`: `application/json`
+- **URL / Query Parameters**: None
+- **JSON Request Body Parameters**:
+  - `token` (`string` *(Required)*)
+- **Expected HTTP Status Codes**:
+  - **`200`**: Address confirmed
+  - **`400`**: The link is invalid, expired or for an old address
+
+---
+
+### `POST /api/auth/resend-verification`
+
+**Summary**: Send a new confirmation link
+
+- **Required Headers**:
+  - `Authorization`: None (Public)
+  - `Content-Type`: `application/json`
+- **URL / Query Parameters**: None
+- **Request Body**: None
+- **Expected HTTP Status Codes**:
+  - **`200`**: Link sent, or the address is already confirmed
+  - **`401`**: Unauthorized
+  - **`429`**: Too many requests
 
 ---
 
@@ -1007,7 +1055,7 @@ Tokens are obtained via `POST /api/auth/login` or `POST /api/auth/register`.
 
 **Summary**: Get single volunteer profile & history
 
-**Description**: Retrieves a specific volunteer's full biographical information and past event attendance history.
+**Description**: Retrieves a specific volunteer's full biographical information and past event attendance history. Coordinators get null for health, birth, address and emergency fields, and `is_restricted` is true.
 
 - **Required Headers**:
   - `Authorization`: `Authorization: Bearer <token>` (Admin)

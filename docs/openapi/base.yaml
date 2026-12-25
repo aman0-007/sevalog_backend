@@ -15,5 +15,11 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sevalog_session
+      description: Set by login. Changes are only accepted from the website's own pages (Origin header).
 security:
   - bearerAuth: []
+  - cookieAuth: []

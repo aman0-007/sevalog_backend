@@ -1,6 +1,6 @@
 const express = require('express');
 const { validate } = require('../middlewares/validate');
-const { authenticate, requireRole } = require('../middlewares/authenticate');
+const { authenticate, requireRole, requireFullAdmin } = require('../middlewares/authenticate');
 const stats = require('../modules/stats/stats.controller');
 const events = require('../modules/events/events.controller');
 const eventsSchema = require('../modules/events/events.schema');
@@ -43,9 +43,9 @@ router.patch(
 const volunteerId = validate({ params: volunteersSchema.idParams });
 router.get('/volunteers', validate({ query: volunteersSchema.list }), volunteers.list);
 router.get('/volunteers/:id', volunteerId, volunteers.getDetails);
-router.patch('/volunteers/:id', validate({ params: volunteersSchema.idParams, body: volunteersSchema.adminUpdate }), volunteers.adminUpdate);
-router.delete('/volunteers/:id', volunteerId, volunteers.deactivate);
-router.post('/volunteers/:id/reactivate', volunteerId, volunteers.reactivate);
+router.patch('/volunteers/:id', requireFullAdmin, validate({ params: volunteersSchema.idParams, body: volunteersSchema.adminUpdate }), volunteers.adminUpdate);
+router.delete('/volunteers/:id', requireFullAdmin, volunteerId, volunteers.deactivate);
+router.post('/volunteers/:id/reactivate', requireFullAdmin, volunteerId, volunteers.reactivate);
 
 // Tasks
 const taskId = validate({ params: tasksSchema.idParams });

@@ -31,7 +31,7 @@ These were published in the Git history of this public repository, so treat them
    Use `baseline 1` if the file `db_initialization002.up.sql` (rounding hours to 30 minutes) was never applied.
 5. Restart the API and check `/api/ready`.
 
-To go back: restore the backup, or run `npm run db:down -- 5` and start the old version.
+To go back: restore the backup, or run `npm run db:down -- 6` and start the old version.
 
 ## What the migrations change in existing data
 
@@ -40,6 +40,9 @@ To go back: restore the backup, or run `npm run db:down -- 5` and start the old 
 
 ## What behaves differently
 
+- The website signs in with a cookie that scripts cannot read, instead of a token in the browser storage. Everybody signs in again once. If the website and the API are on different domains, set `COOKIE_SAME_SITE=none`.
+- New volunteers confirm their email address before they can sign up for events, so email settings must work. Existing accounts count as confirmed.
+- Admins have a level. Existing admins stay `full`. Make a coordinator with `ADMIN_LEVEL=coordinator` and `npm run admin:create`.
 - Without a database the API does not start. The old built-in fake database, which accepted fake logins, is gone.
 - Passwords need 8 characters. Existing shorter ones still work until they are changed.
 - Changing or resetting a password, or deactivating an account, signs that user out everywhere.

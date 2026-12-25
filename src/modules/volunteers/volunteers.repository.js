@@ -18,7 +18,7 @@ async function create(db, columns) {
     const { rows } = await db.query(
         `INSERT INTO users (role, ${entries.map(([c]) => c).join(', ')})
          VALUES ('volunteer', ${entries.map((_, i) => `$${i + 1}`).join(', ')})
-         RETURNING user_id, first_name, last_name, email, role, token_version`,
+         RETURNING user_id, first_name, last_name, email, role, admin_level, token_version, email_verified_at`,
         entries.map(([, v]) => v)
     );
     return rows[0];
@@ -29,10 +29,12 @@ const findProfile = async (db, userId) =>
 
 async function update(db, userId, columns) {
     const params = new Params();
-    const set = setClause(columns, params);
+    let set = setClause(columns, params);
+    // A new address has to be confirmed again
+    if (columns.email) set += `, email_verified_at = CASE WHEN email = ${params.add(columns.email)} THEN email_verified_at END`;
     const { rows } = await db.query(
         `UPDATE users SET ${set} WHERE user_id = ${params.add(userId)} AND role = 'volunteer'
-         RETURNING user_id, first_name, last_name, email, phone_number`,
+         RETURNING user_id, first_name, last_name, email, phone_number, email_verified_at`,
         params.values
     );
     return rows[0];

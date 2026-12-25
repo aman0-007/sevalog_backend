@@ -19,8 +19,8 @@ async function main() {
         const addUser = async (role, first, last, email, phone) =>
             (
                 await client.query(
-                    `INSERT INTO users (role, first_name, last_name, email, phone_number, password_hash, college_name)
-                     VALUES ($1, $2, $3, $4, $5, $6, 'Demo College') RETURNING user_id`,
+                    `INSERT INTO users (role, first_name, last_name, email, phone_number, password_hash, college_name, email_verified_at, admin_level)
+                     VALUES ($1, $2, $3, $4, $5, $6, 'Demo College', CURRENT_TIMESTAMP, 'full') RETURNING user_id`,
                     [role, first, last, email, phone, hash]
                 )
             ).rows[0].user_id;

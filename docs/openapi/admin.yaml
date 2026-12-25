@@ -628,7 +628,8 @@ paths:
     get:
       summary: Get single volunteer profile & history
       description: Retrieves a specific volunteer's full biographical information and
-        past event attendance history.
+        past event attendance history. Coordinators get null for health, birth, address and
+        emergency fields, and `is_restricted` is true.
       tags:
         - Admin Volunteers
       parameters:

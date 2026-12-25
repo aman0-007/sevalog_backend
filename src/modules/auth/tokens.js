@@ -6,6 +6,7 @@ const { unauthorized, badRequest } = require('../../common/errors');
 
 const ALGORITHM = 'HS256';
 const RESET_TOKEN_TTL = '15m';
+const VERIFY_EMAIL_TTL = '3d';
 const QR_TOKEN_TTL = '30s';
 
 const sign = (payload, secret, expiresIn) => jwt.sign(payload, secret, { algorithm: ALGORITHM, expiresIn });
@@ -13,6 +14,8 @@ const verify = (token, secret) => jwt.verify(token, secret, { algorithms: [ALGOR
 
 const signSessionToken = (user) =>
     sign({ userId: user.user_id, role: user.role, tokenVersion: user.token_version }, env.jwt.secret, env.jwt.expiresIn);
+
+const sessionExpiry = (token) => new Date(jwt.decode(token).exp * 1000);
 
 function verifySessionToken(token) {
     let claims;
@@ -40,6 +43,18 @@ function isValidResetToken(token, user) {
     }
 }
 
+// The address is part of the token: a link for an old address cannot confirm a new one.
+const signEmailToken = (user) => sign({ sub: user.user_id, email: user.email, purpose: 'verify-email' }, env.jwt.secret, VERIFY_EMAIL_TTL);
+
+function readEmailToken(token) {
+    try {
+        const { sub, email, purpose } = verify(token, env.jwt.secret);
+        return purpose === 'verify-email' ? { userId: sub, email } : null;
+    } catch {
+        return null;
+    }
+}
+
 const signQrToken = (eventId, action) => sign({ eventId, action, nonce: crypto.randomUUID() }, env.jwt.secret, QR_TOKEN_TTL);
 
 /** Returns the event ID. Errors are 400, not 401: the user's own session is fine. */
@@ -55,4 +70,7 @@ function verifyQrToken(token, action) {
     return claims.eventId;
 }
 
-module.exports = { signSessionToken, verifySessionToken, signResetToken, isValidResetToken, signQrToken, verifyQrToken };
+module.exports = {
+    signSessionToken, sessionExpiry, verifySessionToken, signResetToken, isValidResetToken,
+    signEmailToken, readEmailToken, signQrToken, verifyQrToken,
+};

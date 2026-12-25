@@ -30,4 +30,6 @@ const resetPassword = z.preprocess(
     z.object({ newPassword: s.newPassword })
 );
 
-module.exports = { register, login, changePassword, forgotPassword, resetParams, resetPassword };
+const verifyEmail = z.object({ token: z.string({ error: 'Token is required.' }).min(1).max(2000) });
+
+module.exports = { register, login, changePassword, verifyEmail, forgotPassword, resetParams, resetPassword };

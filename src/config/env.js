@@ -22,6 +22,9 @@ const schema = z
         ),
         JWT_EXPIRES_IN: optional(z.string().default('1d')),
 
+        // 'none' only when the website runs on a completely different domain than the API
+        COOKIE_SAME_SITE: optional(z.enum(['lax', 'none']).default('lax')),
+
         FRONTEND_URL: optional(z.url().optional()),
         CORS_ORIGINS: optional(z.string().default('')),
 
@@ -36,7 +39,10 @@ const schema = z
     })
     .superRefine((v, ctx) => {
         if (v.NODE_ENV === 'production' && !v.FRONTEND_URL) {
-            ctx.addIssue({ code: 'custom', path: ['FRONTEND_URL'], message: 'is required in production (used in password reset links)' });
+            ctx.addIssue({ code: 'custom', path: ['FRONTEND_URL'], message: 'is required in production (used in links in emails)' });
+        }
+        if (v.COOKIE_SAME_SITE === 'none' && !v.FRONTEND_URL?.startsWith('https://')) {
+            ctx.addIssue({ code: 'custom', path: ['COOKIE_SAME_SITE'], message: 'can only be "none" when FRONTEND_URL uses https' });
         }
     });
 
@@ -53,6 +59,7 @@ function loadEnv(source = process.env) {
         db: loadDatabaseConfig(source),
         jwt: { secret: e.JWT_SECRET, expiresIn: e.JWT_EXPIRES_IN },
         frontendUrl,
+        cookie: { secure: frontendUrl.startsWith('https://'), sameSite: e.COOKIE_SAME_SITE },
         corsOrigins: [...new Set([new URL(frontendUrl).origin, ...extraOrigins])],
         email: { user: e.EMAIL_USER, password: e.EMAIL_PASSWORD, host: e.EMAIL_HOST, port: e.EMAIL_PORT, from: e.EMAIL_FROM },
         rateLimit: { loginMaxFailures: e.LOGIN_MAX_FAILURES, windowMs: e.RATE_LIMIT_WINDOW_MINUTES * 60_000 },

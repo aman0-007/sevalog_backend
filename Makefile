@@ -56,7 +56,7 @@ db-new: ## Create a new migration (name=add_something)
 db-seed: ## Load demo data (never in production)
 	npm run db:seed
 
-admin: ## Create an admin or reset their password (set ADMIN_EMAIL and ADMIN_PASSWORD)
+admin: ## Create an admin or reset their password (set ADMIN_EMAIL, ADMIN_PASSWORD and optionally ADMIN_LEVEL=coordinator)
 	npm run admin:create
 
 docker-up: ## Build and start database, migrations, API and mailbox

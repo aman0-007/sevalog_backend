@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const { validate } = require('../middlewares/validate');
-const { authenticate, requireRole } = require('../middlewares/authenticate');
+const { authenticate, requireRole, requireVerifiedEmail } = require('../middlewares/authenticate');
 const { idParams } = require('../common/schemas');
 const volunteers = require('../modules/volunteers/volunteers.controller');
 const volunteersSchema = require('../modules/volunteers/volunteers.schema');
@@ -27,7 +27,7 @@ router.get('/leaderboard', validate({ query: communitySchema.leaderboard }), com
 router.get('/events', events.listForVolunteer);
 router.post('/events/check-in', validate({ body: attendanceSchema.scan }), attendance.checkIn);
 router.post('/events/check-out', validate({ body: attendanceSchema.scan }), attendance.checkOut);
-router.post('/events/:id/register', validate({ params: eventsSchema.idParams }), attendance.register);
+router.post('/events/:id/register', requireVerifiedEmail, validate({ params: eventsSchema.idParams }), attendance.register);
 router.post('/events/:id/withdraw', validate({ params: eventsSchema.idParams }), attendance.withdraw);
 
 router.get('/certificates', certificates.listMine);

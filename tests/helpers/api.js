@@ -57,19 +57,21 @@ async function request(method, path, { token, body, headers } = {}) {
 
 const unique = (prefix) => `${prefix}${(counter += 1)}`;
 
-async function createVolunteer(overrides = {}) {
+async function createVolunteer({ verified = true, ...overrides } = {}) {
     const res = await request('POST', '/api/auth/register', {
         body: { firstName: 'Asha', lastName: 'Rao', email: `${unique('volunteer')}@example.org`, password: PASSWORD, collegeName: 'Test College', ...overrides },
     });
     if (res.status !== 201) throw new Error(`register failed: ${JSON.stringify(res.body)}`);
+    if (verified) await pool.query('UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE user_id = $1', [res.body.data.user.userId]);
     return { ...res.body.data.user, token: res.body.data.token };
 }
 
-async function createAdmin() {
+async function createAdmin({ level = 'full' } = {}) {
     const email = `${unique('admin')}@example.org`;
-    await pool.query(`INSERT INTO users (role, first_name, last_name, email, password_hash, profession) VALUES ('admin', 'Test', 'Admin', $1, $2, 'Admin')`, [
+    await pool.query(`INSERT INTO users (role, first_name, last_name, email, password_hash, profession, admin_level) VALUES ('admin', 'Test', 'Admin', $1, $2, 'Admin', $3)`, [
         email,
         await hashPassword(PASSWORD),
+        level,
     ]);
     const res = await request('POST', '/api/auth/login', { body: { email, password: PASSWORD } });
     return { ...res.body.data.user, token: res.body.data.token };

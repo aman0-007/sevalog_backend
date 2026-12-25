@@ -12,6 +12,10 @@ router.post('/login', limits.loginIpLimiter, limits.loginLimiter, validate({ bod
 router.post('/forgot-password', limits.passwordResetIpLimiter, limits.passwordResetLimiter, validate({ body: schema.forgotPassword }), auth.forgotPassword);
 router.post('/reset-password/:userId/:token', limits.passwordResetIpLimiter, validate({ params: schema.resetParams, body: schema.resetPassword }), auth.resetPassword);
 
+router.post('/logout', auth.logout);
+router.post('/verify-email', limits.verifyEmailLimiter, validate({ body: schema.verifyEmail }), auth.verifyEmail);
+router.post('/resend-verification', authenticate, limits.resendVerificationLimiter, auth.resendVerification);
+
 router.get('/me', authenticate, auth.me);
 router.put('/change-password', authenticate, validate({ body: schema.changePassword }), auth.changePassword);
 

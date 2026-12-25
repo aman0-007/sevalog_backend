@@ -27,4 +27,10 @@ const registerLimiter = build({ limit: 60 });
 const passwordResetLimiter = build({ limit: 5, keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${accountKey(req)}` });
 const passwordResetIpLimiter = build({ limit: 30 });
 
-module.exports = { loginLimiter, loginIpLimiter, registerLimiter, passwordResetLimiter, passwordResetIpLimiter };
+const verifyEmailLimiter = build({ limit: 60 });
+const resendVerificationLimiter = build({ limit: 3, keyGenerator: (req) => req.user.userId });
+
+module.exports = {
+    loginLimiter, loginIpLimiter, registerLimiter, passwordResetLimiter, passwordResetIpLimiter,
+    verifyEmailLimiter, resendVerificationLimiter,
+};

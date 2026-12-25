@@ -16,7 +16,7 @@ app.set('trust proxy', /^\d+$/.test(env.trustProxy) ? Number(env.trustProxy) : e
 
 // The API only serves JSON and the documentation page, which needs inline scripts.
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors({ origin: env.corsOrigins, maxAge: 600 }));
+app.use(cors({ origin: env.corsOrigins, credentials: true, maxAge: 600 }));
 
 if (env.nodeEnv !== 'test') {
     // Reset links carry a one-time token in the path: keep it out of the logs.

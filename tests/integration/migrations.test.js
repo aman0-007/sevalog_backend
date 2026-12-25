@@ -69,10 +69,11 @@ test('data of an existing database is upgraded', async () => {
     await client.query(`
         INSERT INTO users (user_id, first_name, last_name, email, password_hash, profession)
             SELECT ('00000000-0000-4000-8000-00000000000' || n)::uuid, 'V', n::text, n || '@example.org', 'x', 'x' FROM generate_series(1, 2) n;
+        INSERT INTO users (role, first_name, last_name, email, password_hash, profession) VALUES ('admin', 'A', 'A', 'admin@example.org', 'x', 'x');
         INSERT INTO events (event_id, title, status, event_date, start_time, end_time, volunteers_needed, location_name, location_address, registration_deadline)
             VALUES ('00000000-0000-4000-8000-0000000000e1', 'A & B', 'published', '2026-01-10', '10:00', '12:00', 5, 'x', 'x', '2026-01-10T12:00:00Z');
         INSERT INTO attendance (event_id, volunteer_id, status, check_in_time, check_out_time)
-            SELECT '00000000-0000-4000-8000-0000000000e1', user_id, 'present', '2026-01-10T10:00+05:30', '2026-01-10T12:00+05:30' FROM users;
+            SELECT '00000000-0000-4000-8000-0000000000e1', user_id, 'present', '2026-01-10T10:00+05:30', '2026-01-10T12:00+05:30' FROM users WHERE role = 'volunteer';
         UPDATE events SET status = 'completed';
         UPDATE events SET status = 'archived';
         INSERT INTO event_timeline (event_id, action) SELECT event_id, 'Event Completed' FROM events;
@@ -82,6 +83,10 @@ test('data of an existing database is upgraded', async () => {
     const event = (await client.query('SELECT completed_at, registration_deadline FROM events')).rows[0];
     assert.ok(event.completed_at);
     assert.equal(event.registration_deadline.toISOString(), '2026-01-10T06:30:00.000Z');
+    // Nobody is locked out: old accounts count as confirmed, and old admins keep all rights
+    const users = await client.query('SELECT role, admin_level, email_verified_at IS NOT NULL AS verified FROM users ORDER BY role, email');
+    assert.ok(users.rows.every((u) => u.verified));
+    assert.equal(users.rows.find((u) => u.role === 'admin').admin_level, 'full');
     const { rows } = await client.query('SELECT revoked_at IS NOT NULL AS revoked, description FROM certificates ORDER BY user_id');
     assert.deepEqual(rows.map((r) => r.revoked), [false, true]);
     assert.ok(rows[0].description.includes('A &amp; B<'));

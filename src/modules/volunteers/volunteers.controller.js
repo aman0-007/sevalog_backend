@@ -13,7 +13,7 @@ module.exports = {
         const { rows, total } = await service.list(req.valid.query);
         sendOk(res, { pagination: paginationMeta(total, req.valid.query), data: rows });
     },
-    getDetails: async (req, res) => sendOk(res, { data: await service.getDetails(req.valid.params.id) }),
+    getDetails: async (req, res) => sendOk(res, { data: await service.getDetails(req.valid.params.id, req.user) }),
     adminUpdate: async (req, res) =>
         sendOk(res, { message: 'Volunteer updated successfully.', data: await service.adminUpdate(req.valid.params.id, req.valid.body) }),
     deactivate: async (req, res) => {

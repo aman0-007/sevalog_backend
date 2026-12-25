@@ -117,6 +117,8 @@ The database handles complex logic automatically via triggers:
 ## Added by migrations 0003 to 0007
 
 *   **`users.token_version`**: raised when a password changes or an account is deactivated. Login tokens with an older number are rejected.
+*   **`users.email_verified_at`**: when the owner confirmed the address. Without it a volunteer cannot sign up for events. An admin's change of the address clears it.
+*   **`users.admin_level`**: `full` or `coordinator`. Only meaningful for admins. Coordinators see no health or personal details and cannot change accounts.
 *   **`events.completed_at`**: set by a trigger on completion and kept when the event is archived. Statistics and certificates use it.
 *   **`certificates.revoked_at`**: set when the reason for a certificate disappears. Revoked certificates are kept so that the verification page can report them.
 *   **`gallery_posts`**: photos and texts of the public gallery. The image is stored in the table (up to 2 MB).
